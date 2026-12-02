@@ -530,6 +530,7 @@ apply_fill_fg_only (ChafaCanvas *canvas, const ChafaWorkCell *wcell, ChafaCanvas
 static void
 apply_fill (ChafaCanvas *canvas, const ChafaWorkCell *wcell, ChafaCanvasCell *cell)
 {
+    const ChafaSymbolMap *fill_map = &canvas->config.fill_symbol_map;
     ChafaColor mean;
     ChafaColor col [3];
     ChafaColorCandidates ccand;
@@ -537,8 +538,9 @@ apply_fill (ChafaCanvas *canvas, const ChafaWorkCell *wcell, ChafaCanvasCell *ce
     gint n_sym_cands = 1;
     gint i, best_i = 0;
     gint error, best_error = G_MAXINT;
+    gboolean solid_fill;
 
-    if (canvas->config.fill_symbol_map.n_symbols == 0)
+    if (fill_map->n_symbols == 0)
         return;
 
     chafa_work_cell_calc_mean_color (wcell, &mean);
@@ -546,7 +548,7 @@ apply_fill (ChafaCanvas *canvas, const ChafaWorkCell *wcell, ChafaCanvasCell *ce
     if (canvas->config.canvas_mode == CHAFA_CANVAS_MODE_TRUECOLOR)
     {
         cell->bg_color = cell->fg_color = chafa_pack_color (&mean);
-        chafa_symbol_map_find_fill_candidates (&canvas->config.fill_symbol_map, 0,
+        chafa_symbol_map_find_fill_candidates (fill_map, 0,
                                                FALSE,  /* Consider inverted? */
                                                &sym_cand, &n_sym_cands);
         goto done;
@@ -595,10 +597,18 @@ apply_fill (ChafaCanvas *canvas, const ChafaWorkCell *wcell, ChafaCanvasCell *ce
         || canvas->config.canvas_mode == CHAFA_CANVAS_MODE_FGBG)
         col [1].ch [3] = 0xff;
 
+    /* With only blank and solid symbols, compare the two realizable colors
+     * directly. Rounding an interpolated coverage to a symbol can make the
+     * same midtone choose a different color when FG and BG are swapped. */
+    solid_fill = (canvas->config.canvas_mode == CHAFA_CANVAS_MODE_FGBG_BGFG
+                  && fill_map->n_symbols == 2
+                  && fill_map->symbols [0].popcount == 0
+                  && fill_map->symbols [1].popcount == 64);
+
     /* Make the primary color correspond to cell's BG pen, so mostly transparent
      * cells will get a transparent BG; terminals typically don't support
      * transparency in the FG pen. BG is also likely to cover a greater area. */
-    for (i = 0; i <= 64; i++)
+    for (i = 0; i <= 64; i += solid_fill ? 64 : 1)
     {
         col [2].ch [0] = (col [0].ch [0] * (64 - i) + col [1].ch [0] * i) / 64;
         col [2].ch [1] = (col [0].ch [1] * (64 - i) + col [1].ch [1] * i) / 64;
@@ -606,7 +616,10 @@ apply_fill (ChafaCanvas *canvas, const ChafaWorkCell *wcell, ChafaCanvasCell *ce
         col [2].ch [3] = (col [0].ch [3] * (64 - i) + col [1].ch [3] * i) / 64;
 
         error = chafa_color_diff_fast (&mean, &col [2]);
-        if (error < best_error)
+        /* At equal distance, use the same RGB color in either pen order. */
+        if (error < best_error
+            || (solid_fill && error == best_error
+                && canvas->config.bg_color_packed_rgb < canvas->config.fg_color_packed_rgb))
         {
             /* In FGBG mode there's no way to invert or set the BG color, so
              * assign the primary color to FG pen instead. */
@@ -615,7 +628,7 @@ apply_fill (ChafaCanvas *canvas, const ChafaWorkCell *wcell, ChafaCanvasCell *ce
         }
     }
 
-    chafa_symbol_map_find_fill_candidates (&canvas->config.fill_symbol_map, best_i,
+    chafa_symbol_map_find_fill_candidates (fill_map, best_i,
                                            canvas->consider_inverted && canvas->config.canvas_mode != CHAFA_CANVAS_MODE_INDEXED_16_8,
                                            &sym_cand, &n_sym_cands);
 
@@ -643,7 +656,7 @@ apply_fill (ChafaCanvas *canvas, const ChafaWorkCell *wcell, ChafaCanvasCell *ce
     }
 
 done:
-    cell->c = canvas->config.fill_symbol_map.symbols [sym_cand.symbol_index].c;
+    cell->c = fill_map->symbols [sym_cand.symbol_index].c;
 }
 
 static void
