@@ -273,6 +273,70 @@ colors_fgbg_test (void)
     }
 }
 
+static void
+solid_fill_fgbg_test (void)
+{
+    static const struct
+    {
+        guint32 dark, light;
+        guint8 gray;
+        guint32 expected;
+    }
+    cases [] =
+    {
+        { 0x000000, 0xffffff,   0, 0x000000 },
+        { 0x000000, 0xffffff, 125, 0x000000 },
+        { 0x000000, 0xffffff, 127, 0x000000 },
+        { 0x000000, 0xffffff, 128, 0xffffff },
+        { 0x000000, 0xffffff, 129, 0xffffff },
+        { 0x000000, 0xffffff, 255, 0xffffff },
+        { 0x000000, 0xc8c8c8, 100, 0x000000 }
+    };
+    ChafaSymbolMap *symbols = chafa_symbol_map_new ();
+    ChafaCanvasConfig *config = chafa_canvas_config_new ();
+    guint i;
+
+    g_assert_true (chafa_symbol_map_apply_selectors (symbols, "[ \xe2\x96\x88]", NULL));
+    chafa_canvas_config_set_canvas_mode (config, CHAFA_CANVAS_MODE_FGBG_BGFG);
+    chafa_canvas_config_set_symbol_map (config, symbols);
+    chafa_canvas_config_set_fill_symbol_map (config, symbols);
+    chafa_canvas_config_set_geometry (config, 1, 1);
+    chafa_canvas_config_set_preprocessing_enabled (config, FALSE);
+
+    for (i = 0; i < G_N_ELEMENTS (cases); i++)
+    {
+        guint8 gray = cases [i].gray;
+        const guint8 pixel [3] = { gray, gray, gray };
+        gint inverted;
+
+        for (inverted = 0; inverted <= 1; inverted++)
+        {
+            guint32 fg_rgb = inverted ? cases [i].dark : cases [i].light;
+            guint32 bg_rgb = inverted ? cases [i].light : cases [i].dark;
+            ChafaCanvas *canvas;
+            gunichar symbol;
+            gint fg, bg, visible;
+
+            chafa_canvas_config_set_fg_color (config, fg_rgb);
+            chafa_canvas_config_set_bg_color (config, bg_rgb);
+            canvas = chafa_canvas_new (config);
+            chafa_canvas_draw_all_pixels (canvas, CHAFA_PIXEL_RGB8, pixel, 1, 1, 3);
+
+            symbol = chafa_canvas_get_char_at (canvas, 0, 0);
+            g_assert_true (symbol == ' ' || symbol == 0x2588);
+            chafa_canvas_get_colors_at (canvas, 0, 0, &fg, &bg);
+            visible = symbol == ' ' ? bg : fg;
+            g_test_message ("gray=%u, fg=0x%06x, bg=0x%06x", (guint) gray, fg_rgb, bg_rgb);
+            g_assert_cmphex (visible < 0 ? bg_rgb : (guint32) visible, ==, cases [i].expected);
+
+            chafa_canvas_unref (canvas);
+        }
+    }
+
+    chafa_canvas_config_unref (config);
+    chafa_symbol_map_unref (symbols);
+}
+
 int
 main (int argc, char *argv [])
 {
@@ -281,6 +345,7 @@ main (int argc, char *argv [])
     g_test_add_func ("/canvas/symbols/fgbg/st", symbols_fgbg_test_st);
     g_test_add_func ("/canvas/symbols/fgbg/mt", symbols_fgbg_test_mt);
     g_test_add_func ("/canvas/colors/fgbg", colors_fgbg_test);
+    g_test_add_func ("/canvas/colors/solid-fill-fgbg", solid_fill_fgbg_test);
 
     return g_test_run ();
 }
