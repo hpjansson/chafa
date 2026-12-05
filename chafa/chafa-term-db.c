@@ -650,6 +650,13 @@ static const TermDef term_def [] =
         sixel_seqs }, INHERIT_NONE, CHAFA_PASSTHROUGH_NONE, PIXEL_PT_NONE,
         QUIRKS_NONE, LINUX_DESKTOP_SYMS },
 
+    { TERM_TYPE_TERM, "elabrava", VARIANT_NONE, VERSION_NONE,
+      { { ENV_OP_INCL, ENV_CMP_EXACT,  "TERM", "xterm-elabrava", 10 },
+        { ENV_OP_INCL, ENV_CMP_EXACT,  "TERM_PROGRAM", "Elabrava", 0 } },
+      { vt220_seqs, color_direct_seqs, color_256_seqs, color_16_seqs, color_8_seqs,
+        kitty_seqs, kitty_virt_seqs }, INHERIT_NONE, CHAFA_PASSTHROUGH_NONE,
+      PIXEL_PT_NONE, QUIRKS_NONE, LINUX_DESKTOP_SYMS },
+
     /* FbTerm can use 256 colors through a private extension; see fbterm(1) */
     { TERM_TYPE_TERM, "fbterm", VARIANT_NONE, VERSION_NONE,
       { { ENV_OP_INCL, ENV_CMP_EXACT,  "TERM", "fbterm", 10 } },
