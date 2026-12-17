@@ -133,4 +133,41 @@ main (int argc, char *argv [])
 </programlisting>
 </refsect1>
 
+<refsect1 id="chafa-using-version-macros">
+<title>Targeting a Chafa API version</title>
+
+<para>
+<literal>CHAFA_MAJOR_VERSION</literal>, <literal>CHAFA_MINOR_VERSION</literal>
+and <literal>CHAFA_MICRO_VERSION</literal> are the three components of the
+version of the headers you compile against. They do not report the version
+of the library loaded at run time.
+</para>
+
+<para>
+To target a particular stable API while building against newer headers,
+define the version limits before including <filename>chafa.h</filename>.
+For example, to target Chafa 1.12:
+</para>
+<programlisting>
+#define CHAFA_VERSION_MIN_REQUIRED CHAFA_VERSION_1_12
+#define CHAFA_VERSION_MAX_ALLOWED  CHAFA_VERSION_1_12
+#include &lt;chafa.h&gt;
+</programlisting>
+
+<para>
+With deprecation warnings enabled, this warns about functions deprecated
+in 1.12 or earlier, and about functions introduced after 1.12. Use the
+encoded <literal>CHAFA_VERSION_1_12</literal> constant for these limits,
+not the minor version number <literal>12</literal>.
+</para>
+
+<para>
+Both limits default to <literal>CHAFA_VERSION_CUR_STABLE</literal>.
+For a stable release this is the encoded major and minor version of the
+headers; for an odd-numbered development series it is the next stable
+release. <literal>CHAFA_VERSION_PREV_STABLE</literal> denotes the stable
+release before that.
+</para>
+</refsect1>
+
 </refentry>
