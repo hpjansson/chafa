@@ -46,17 +46,25 @@ struct ChicleWebpLoader
     gint width, height;
     ChafaPixelType pixel_type;
     WebPAnimDecoder *anim_decoder;
-    gpointer this_frame_data, next_frame_data;
-    gint this_timestamp, next_timestamp;
+    gpointer this_frame_data;
+    gint this_timestamp, this_delay_ms;
     guint is_animation : 1;
 };
 
 static gboolean
-decode_next_frame (ChicleWebpLoader *loader, uint8_t **buf, int *timestamp)
+decode_next_frame (ChicleWebpLoader *loader, uint8_t **buf)
 {
-    if (!loader->anim_decoder)
+    int timestamp;
+
+    if (!loader->anim_decoder
+        || !WebPAnimDecoderGetNext (loader->anim_decoder, buf, &timestamp))
         return FALSE;
-    return WebPAnimDecoderGetNext (loader->anim_decoder, buf, timestamp);
+
+    /* The timestamp from libwebp is the time when the frame ends, so what we
+     * need is its distance from the end of the previous frame. */
+    loader->this_delay_ms = (gint) ((guint) timestamp - (guint) loader->this_timestamp);
+    loader->this_timestamp = timestamp;
+    return TRUE;
 }
 
 /* Optimized decoding for stills. These decode straight into our buffer,
@@ -123,7 +131,7 @@ maybe_decode_frame (ChicleWebpLoader *loader)
     if (loader->this_frame_data)
         return TRUE;
 
-    if (decode_next_frame (loader, &buf, &loader->this_timestamp))
+    if (decode_next_frame (loader, &buf))
     {
         if (!chicle_calc_image_buffer_size (loader->width, loader->height, BYTES_PER_PIXEL,
                                             IMAGE_BUFFER_SIZE_MAX, &frame_size))
@@ -251,8 +259,6 @@ chicle_webp_loader_destroy (ChicleWebpLoader *loader)
 
     g_free (loader->this_frame_data);
     loader->this_frame_data = NULL;
-    g_free (loader->next_frame_data);
-    loader->next_frame_data = NULL;
 
     g_free (loader);
 }
@@ -292,31 +298,14 @@ chicle_webp_loader_get_frame_data (ChicleWebpLoader *loader,
 gint
 chicle_webp_loader_get_frame_delay (ChicleWebpLoader *loader)
 {
-    uint8_t *buf;
-    gsize frame_size;
-
     g_return_val_if_fail (loader != NULL, 0);
 
-    /* The libwebp API complicates this a little. We need to load the next frame
-     * in advance to know how long to hold this frame. */
+    if (!maybe_decode_frame (loader))
+        return DEFAULT_FRAME_DURATION_MS;
 
-    maybe_decode_frame (loader);
-
-    if (!loader->next_frame_data)
-    {
-        if (decode_next_frame (loader, &buf, &loader->next_timestamp))
-        {
-            if (!chicle_calc_image_buffer_size (loader->width, loader->height, BYTES_PER_PIXEL,
-                                                IMAGE_BUFFER_SIZE_MAX, &frame_size))
-                return DEFAULT_FRAME_DURATION_MS;
-
-            loader->next_frame_data = g_memdup (buf, frame_size);
-        }
-    }
-
-    return loader->next_frame_data ?
-        (loader->next_timestamp - loader->this_timestamp)
-        : DEFAULT_FRAME_DURATION_MS;
+    /* A zero delay would make playback spin, so go with the same default as
+     * for GIF. */
+    return loader->this_delay_ms > 0 ? loader->this_delay_ms : DEFAULT_FRAME_DURATION_MS;
 }
 
 void
@@ -330,8 +319,7 @@ chicle_webp_loader_goto_first_frame (ChicleWebpLoader *loader)
     WebPAnimDecoderReset (loader->anim_decoder);
     g_free (loader->this_frame_data);
     loader->this_frame_data = NULL;
-    g_free (loader->next_frame_data);
-    loader->next_frame_data = NULL;
+    loader->this_timestamp = 0;
 }
 
 gboolean
@@ -340,14 +328,7 @@ chicle_webp_loader_goto_next_frame (ChicleWebpLoader *loader)
     g_return_val_if_fail (loader != NULL, FALSE);
 
     g_free (loader->this_frame_data);
-    loader->this_frame_data = loader->next_frame_data;
-    loader->next_frame_data = NULL;
-
-    if (loader->this_frame_data)
-    {
-        loader->this_timestamp = loader->next_timestamp;
-        return TRUE;
-    }
+    loader->this_frame_data = NULL;
 
     return (loader->anim_decoder && WebPAnimDecoderHasMoreFrames (loader->anim_decoder))
         ? TRUE : FALSE;
