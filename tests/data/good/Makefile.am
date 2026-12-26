@@ -1,4 +1,5 @@
 EXTRA_DIST = \
+	anim-delays.webp \
 	anim-local-cmaps.gif \
 	anim.gif \
 	card-32c-alpha.png \
