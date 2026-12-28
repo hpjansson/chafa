@@ -32,4 +32,9 @@ for ext in $extensions; do
     fi
 
     run_cmd_single_file "$tool $tool_args" "good/pixel.$ext" || exit $?
+
+    # A JPEG file that stops halfway through the image data
+    if [ "x${ext}" = "xjpeg" ]; then
+        run_cmd_single_file "$tool $tool_args" "good/noise-32x32-truncated.$ext" || exit $?
+    fi
 done
