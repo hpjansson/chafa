@@ -29,6 +29,7 @@ typedef struct ChicleMediaLoader ChicleMediaLoader;
 ChicleMediaLoader *chicle_media_loader_new (const gchar *path,
                                             gint target_width,
                                             gint target_height,
+                                            gboolean snapshot,
                                             GError **error);
 void chicle_media_loader_destroy (ChicleMediaLoader *loader);
 

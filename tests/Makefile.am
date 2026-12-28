@@ -20,6 +20,7 @@ check_PROGRAMS = \
 	canvas-test \
 	color-hash-test \
 	color-test \
+	file-mapping-test \
 	loader-arithmetic-test \
 	palette-test \
 	stream-reader-test \
@@ -36,6 +37,10 @@ color_hash_test_SOURCES = \
 
 color_test_SOURCES = \
 	color-test.c
+
+file_mapping_test_SOURCES = \
+	file-mapping-test.c \
+	$(top_srcdir)/tools/chafa/chicle-file-mapping.c
 
 loader_arithmetic_test_SOURCES = \
 	loader-arithmetic-test.c \
@@ -73,6 +78,7 @@ TESTS = \
 	canvas-test \
 	color-hash-test \
 	color-test \
+	file-mapping-test \
 	loader-arithmetic-test \
 	palette-test \
 	stream-reader-test \

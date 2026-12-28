@@ -257,7 +257,8 @@ ascii_strcasecmp_ptrs (const void *a, const void *b)
 }
 
 ChicleMediaLoader *
-chicle_media_loader_new (const gchar *path, gint target_width, gint target_height, GError **error)
+chicle_media_loader_new (const gchar *path, gint target_width, gint target_height,
+                         gboolean snapshot, GError **error)
 {
     ChicleMediaLoader *loader;
     ChicleFileMapping *mapping = NULL;
@@ -268,6 +269,7 @@ chicle_media_loader_new (const gchar *path, gint target_width, gint target_heigh
 
     loader = g_new0 (ChicleMediaLoader, 1);
     mapping = chicle_file_mapping_new (path);
+    chicle_file_mapping_set_snapshot (mapping, snapshot);
 
     if (!chicle_file_mapping_open_now (mapping, error))
         goto out;

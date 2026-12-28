@@ -85,6 +85,7 @@ struct ChicleFileMapping
     gint fd;
     guint failed : 1;
     guint is_mmapped : 1;
+    guint snapshot : 1;
 };
 
 static gboolean
@@ -408,18 +409,10 @@ ensure_open_file (ChicleFileMapping *file_mapping)
 }
 
 static guint8 *
-read_file (gint fd, size_t *data_size)
+read_file (gint fd, gsize size)
 {
-    struct stat sb;
     guint8 *buffer;
-    size_t size;
-    size_t n;
-
-    if (fstat (fd, &sb)) {
-        return NULL;
-    }
-
-    size = sb.st_size;
+    gsize n;
 
     buffer = g_try_malloc (size);
     if (!buffer) {
@@ -441,7 +434,6 @@ read_file (gint fd, size_t *data_size)
         return NULL;
     }
 
-    *data_size = size;
     return buffer;
 }
 
@@ -468,18 +460,20 @@ map_or_read_file (ChicleFileMapping *file_mapping)
             goto out;
 
         t = fstat (file_mapping->fd, &sbuf);
-        if (t || sbuf.st_size < 0 || sbuf.st_size > FILE_SIZE_MAX)
+        if (t || sbuf.st_size <= 0 || sbuf.st_size > FILE_SIZE_MAX)
             goto out;
 
         file_mapping->length = sbuf.st_size;
 #ifdef HAVE_MMAP
-        /* Try memory mapping first */
-        file_mapping->data = mmap (NULL,
-                                   file_mapping->length,
-                                   PROT_READ,
-                                   MAP_SHARED | MAP_NORESERVE,
-                                   file_mapping->fd,
-                                   0);
+        if (!file_mapping->snapshot)
+        {
+            file_mapping->data = mmap (NULL,
+                                       file_mapping->length,
+                                       PROT_READ,
+                                       MAP_SHARED | MAP_NORESERVE,
+                                       file_mapping->fd,
+                                       0);
+        }
 #endif
 
         if (file_mapping->data != NULL
@@ -489,7 +483,7 @@ map_or_read_file (ChicleFileMapping *file_mapping)
         }
         else
         {
-            file_mapping->data = read_file (file_mapping->fd, &file_mapping->length);
+            file_mapping->data = read_file (file_mapping->fd, file_mapping->length);
             file_mapping->is_mmapped = FALSE;
         }
     }
@@ -529,14 +523,22 @@ chicle_file_mapping_destroy (ChicleFileMapping *file_mapping)
     g_free (file_mapping);
 }
 
+void
+chicle_file_mapping_set_snapshot (ChicleFileMapping *file_mapping, gboolean snapshot)
+{
+    file_mapping->snapshot = !!snapshot;
+}
+
 gboolean
 chicle_file_mapping_open_now (ChicleFileMapping *file_mapping, GError **error)
 {
-    if (file_mapping->data || file_mapping->fd >= 0)
-        return TRUE;
+    if (!file_mapping->data && file_mapping->fd < 0)
+        file_mapping->fd = open_file (file_mapping, error);
 
-    file_mapping->fd = open_file (file_mapping, error);
-    if (file_mapping->data || file_mapping->fd >= 0)
+    /* Use the same private buffer for format detection and decoding. */
+    if (file_mapping->data
+        || (file_mapping->fd >= 0
+            && (!file_mapping->snapshot || map_or_read_file (file_mapping))))
         return TRUE;
 
     if (error && !*error)
