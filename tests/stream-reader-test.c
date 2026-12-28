@@ -232,6 +232,83 @@ multibyte_separator_test (void)
 }
 
 static void
+write_all (gint fd, const gchar *data, gsize len)
+{
+    gsize written = 0;
+
+    while (written < len)
+    {
+        gssize n = write (fd, data + written, len - written);
+
+        g_assert (n > 0);
+        written += n;
+    }
+}
+
+/* A valid token at or below max_token_len must not be discarded if its
+ * trailing multi-byte separator arrives split across reads. */
+static void
+multibyte_separator_limit_test (void)
+{
+    ChafaStreamReader *reader;
+    gchar *token;
+    gint fds [2];
+
+    /* Valid token of length max_token_len (3) with partial separator buffered */
+    g_assert_cmpint (pipe (fds), ==, 0);
+    reader = chafa_stream_reader_new_from_fd_full (fds [0], "---", 3, 3);
+    write_all (fds [1], "ok---abc--", 10);
+    assert_token (reader, "ok");
+
+    token = (gchar *) 0x1;
+    g_assert_cmpint (chafa_stream_reader_read_token (reader, (gpointer *) &token),
+                     ==, CHAFA_STREAM_READER_ERROR_NO_DATA);
+    g_assert_true (token == (gchar *) 0x1);
+
+    write_all (fds [1], "-end---", 7);
+    close (fds [1]);
+    assert_token (reader, "abc");
+    assert_token (reader, "end");
+    assert_eof (reader);
+    finish_reader (reader, NULL);
+
+    /* Zero-length limit with partial separator buffered */
+    g_assert_cmpint (pipe (fds), ==, 0);
+    reader = chafa_stream_reader_new_from_fd_full (fds [0], "---", 3, 0);
+    write_all (fds [1], "-----", 5);
+    assert_token (reader, "");
+
+    token = (gchar *) 0x1;
+    g_assert_cmpint (chafa_stream_reader_read_token (reader, (gpointer *) &token),
+                     ==, CHAFA_STREAM_READER_ERROR_NO_DATA);
+    g_assert_true (token == (gchar *) 0x1);
+
+    write_all (fds [1], "-", 1);
+    close (fds [1]);
+    assert_token (reader, "");
+    assert_eof (reader);
+    finish_reader (reader, NULL);
+
+    /* Oversized token (4 > 3) with partial separator buffered */
+    g_assert_cmpint (pipe (fds), ==, 0);
+    reader = chafa_stream_reader_new_from_fd_full (fds [0], "---", 3, 3);
+    write_all (fds [1], "ok---abcd--", 11);
+    assert_token (reader, "ok");
+
+    token = (gchar *) 0x1;
+    g_assert_cmpint (chafa_stream_reader_read_token (reader, (gpointer *) &token),
+                     ==, CHAFA_STREAM_READER_ERROR_NO_DATA);
+    g_assert_true (token == (gchar *) 0x1);
+
+    write_all (fds [1], "-end---", 7);
+    close (fds [1]);
+    assert_result (reader, CHAFA_STREAM_READER_ERROR_DISCARDED_TOKEN);
+    assert_token (reader, "end");
+    assert_eof (reader);
+    finish_reader (reader, NULL);
+}
+
+static void
 oversized_token_test (void)
 {
     ChafaStreamReader *reader;
@@ -300,6 +377,7 @@ main (int argc, char *argv [])
 
     g_test_add_func ("/stream-reader/huge-token", huge_token_test);
     g_test_add_func ("/stream-reader/multibyte-separator", multibyte_separator_test);
+    g_test_add_func ("/stream-reader/multibyte-separator-limit", multibyte_separator_limit_test);
     g_test_add_func ("/stream-reader/oversized-token", oversized_token_test);
     g_test_add_func ("/stream-reader/remainder", remainder_test);
     g_test_add_func ("/stream-reader/zero-length-tokens", zero_length_tokens_test);
