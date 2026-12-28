@@ -185,7 +185,15 @@ init_source (G_GNUC_UNUSED j_decompress_ptr cinfo)
 static boolean
 fill_input_buffer (j_decompress_ptr cinfo)
 {
-    ERREXIT (cinfo, JERR_INPUT_EMPTY);
+    static const JOCTET eoi [2] = { 0xff, JPEG_EOI };
+    struct jpeg_source_mgr *src = (struct jpeg_source_mgr *) cinfo->src;
+
+    /* The file ends too early. Do like libjpeg's own source managers and insert
+     * an end marker, so we can still show the part that's there. */
+    WARNMS (cinfo, JWRN_JPEG_EOF);
+
+    src->next_input_byte = eoi;
+    src->bytes_in_buffer = sizeof (eoi);
     return TRUE;
 }
 
