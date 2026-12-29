@@ -238,9 +238,10 @@ chicle_tiff_loader_new_from_mapping (ChicleFileMapping *mapping)
      * premultiplied alpha. This will speed up resampling later on.
      *
      * For an opaque image, samples_per_pixel will typically be 1 or 3. Other
-     * values may indicate there's an alpha channel -- in those cases, we look
-     * for an EXTRASAMPLES field, and if it doesn't explicitly specify
-     * premultiplied alpha, we fail safe to unassociated alpha. */
+     * values may indicate there's an alpha channel. libtiff premultiplies
+     * unassociated alpha for us, except in interleaved grayscale images. If
+     * the EXTRASAMPLES field doesn't specify the kind of alpha, libtiff leaves
+     * the colors alone, and we fail safe to unassociated alpha. */
 
     loader->pixel_type = PIXEL_TYPE_PREMULTIPLIED;
 
@@ -248,9 +249,15 @@ chicle_tiff_loader_new_from_mapping (ChicleFileMapping *mapping)
     {
         const uint16_t *extra_samples = NULL;
         uint16_t n_extra_samples = 0;
+        uint16_t planar_config;
+
+        TIFFGetFieldDefaulted (tiff, TIFFTAG_PLANARCONFIG, &planar_config);
 
         if (TIFFGetField (tiff, TIFFTAG_EXTRASAMPLES, &n_extra_samples, &extra_samples)
-            && n_extra_samples >= 1 && extra_samples && extra_samples [0] != EXTRASAMPLE_ASSOCALPHA)
+            && n_extra_samples >= 1 && extra_samples
+            && (extra_samples [0] == EXTRASAMPLE_UNSPECIFIED
+                || (extra_samples [0] == EXTRASAMPLE_UNASSALPHA
+                    && samples_per_pixel == 2 && planar_config == PLANARCONFIG_CONTIG)))
             loader->pixel_type = PIXEL_TYPE_UNASSOCIATED;
     }
 
