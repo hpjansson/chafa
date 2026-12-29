@@ -4,6 +4,7 @@
 . "${srcdir}/chafa-tool-test-common.sh"
 
 tool_args="-f sixel --threads 12 --animate no"
+compare_args="-f symbols -c 256 --animate no"
 extensions="$(get_supported_loaders)"
 
 for ext in $extensions; do
@@ -41,5 +42,8 @@ for ext in $extensions; do
     if [ "x${ext}" = "xtiff" ]; then
         # A grayscale image without the SamplesPerPixel field
         run_cmd_single_file "$tool $tool_args" "good/noise-32x32-gray.$ext" || exit $?
+
+        # Uncompressed tiles whose size isn't a multiple of 1 KB
+        run_cmd_same_output "$tool $compare_args" "good/noise-32x32-tiled.$ext" "good/noise-32x32.png"
     fi
 done

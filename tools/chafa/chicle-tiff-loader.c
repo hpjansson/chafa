@@ -141,7 +141,7 @@ my_tiff_map (thandle_t obj, void **base, toff_t *len)
 
     *base = (void *)(intptr_t) loader->file_data;
     *len = loader->file_data_len;
-    return 0;
+    return 1;
 }
 
 static void
