@@ -45,5 +45,8 @@ for ext in $extensions; do
 
         # Uncompressed tiles whose size isn't a multiple of 1 KB
         run_cmd_same_output "$tool $compare_args" "good/noise-32x32-tiled.$ext" "good/noise-32x32.png"
+
+        # A semitransparent pixel with unassociated alpha
+        run_cmd_same_output "$tool $compare_args" "good/pixel-alpha.$ext" "good/pixel-alpha.png"
     fi
 done

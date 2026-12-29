@@ -17,6 +17,8 @@ EXTRA_DIST = \
 	noise-32x32.gif \
 	noise-32x32.png \
 	noise-32x32.xwd \
+	pixel-alpha.png \
+	pixel-alpha.tiff \
 	pixel.avif \
 	pixel.gif \
 	pixel.heif \
