@@ -37,4 +37,9 @@ for ext in $extensions; do
     if [ "x${ext}" = "xjpeg" ]; then
         run_cmd_single_file "$tool $tool_args" "good/noise-32x32-truncated.$ext" || exit $?
     fi
+
+    if [ "x${ext}" = "xtiff" ]; then
+        # A grayscale image without the SamplesPerPixel field
+        run_cmd_single_file "$tool $tool_args" "good/noise-32x32-gray.$ext" || exit $?
+    fi
 done
