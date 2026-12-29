@@ -48,5 +48,8 @@ for ext in $extensions; do
 
         # A semitransparent pixel with unassociated alpha
         run_cmd_same_output "$tool $compare_args" "good/pixel-alpha.$ext" "good/pixel-alpha.png"
+
+        # An image that's stored on its side
+        run_cmd_same_output "$tool $compare_args" "good/noise-32x32-rotated.$ext" "good/noise-32x32.png"
     fi
 done

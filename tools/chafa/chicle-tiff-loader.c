@@ -59,7 +59,8 @@ struct ChicleTiffLoader
     const guint8 *file_data;
     size_t file_data_len;
     gpointer frame_data;
-    gint width, height;
+    guint width, height;
+    guint rowstride;
     ChafaPixelType pixel_type;
 
     toff_t file_pos;
@@ -191,8 +192,10 @@ chicle_tiff_loader_new_from_mapping (ChicleFileMapping *mapping)
     ChicleTiffLoader *loader = NULL;
     gboolean success = FALSE;
     gpointer frame_data = NULL;
+    gsize frame_size;
     TIFF *tiff = NULL;
     uint16_t samples_per_pixel;
+    uint16_t orientation;
     uint32_t width, height;
 
     g_return_val_if_fail (mapping != NULL, NULL);
@@ -231,7 +234,7 @@ chicle_tiff_loader_new_from_mapping (ChicleFileMapping *mapping)
     TIFFGetFieldDefaulted (tiff, TIFFTAG_SAMPLESPERPIXEL, &samples_per_pixel);
 
     if (!chicle_calc_image_buffer_size (width, height, BYTES_PER_PIXEL,
-                                        IMAGE_BUFFER_SIZE_MAX, NULL))
+                                        IMAGE_BUFFER_SIZE_MAX, &frame_size))
         goto out;
 
     /* An opaque image with unassociated alpha set to 0xff is equivalent to
@@ -261,20 +264,28 @@ chicle_tiff_loader_new_from_mapping (ChicleFileMapping *mapping)
             loader->pixel_type = PIXEL_TYPE_UNASSOCIATED;
     }
 
-    frame_data = _TIFFmalloc (width * height * (guint64) BYTES_PER_PIXEL);
+    frame_data = g_try_malloc (frame_size);
     if (!frame_data)
         goto out;
 
-    /* Decode and rotate the image */
+    /* Decode the image the way it is stored */
 
-    if (!TIFFReadRGBAImageOriented (tiff, width, height, (uint32_t *) frame_data, ORIENTATION_TOPLEFT, 0))
+    TIFFGetFieldDefaulted (tiff, TIFFTAG_ORIENTATION, &orientation);
+
+    if (!TIFFReadRGBAImageOriented (tiff, width, height, (uint32_t *) frame_data, orientation, 0))
         goto out;
 
-    /* Finish up */
+    /* Finish up. libtiff can mirror images, but it can't turn them on their
+     * side, so we have to apply the orientation ourselves. */
 
     loader->width = width;
     loader->height = height;
+    loader->rowstride = width * BYTES_PER_PIXEL;
     loader->frame_data = frame_data;
+
+    chicle_rotate_image (&loader->frame_data, &loader->width, &loader->height,
+                         &loader->rowstride, BYTES_PER_PIXEL,
+                         chicle_invert_rotation ((ChicleRotationType) orientation));
 
     success = TRUE;
 
@@ -284,8 +295,7 @@ out:
 
     if (!success)
     {
-        if (frame_data)
-            _TIFFfree (frame_data);
+        g_free (frame_data);
 
         if (loader)
         {
@@ -303,9 +313,7 @@ chicle_tiff_loader_destroy (ChicleTiffLoader *loader)
     if (loader->mapping)
         chicle_file_mapping_destroy (loader->mapping);
 
-    if (loader->frame_data)
-        _TIFFfree (loader->frame_data);
-
+    g_free (loader->frame_data);
     g_free (loader);
 }
 
@@ -333,7 +341,7 @@ chicle_tiff_loader_get_frame_data (ChicleTiffLoader *loader,
     if (height_out)
         *height_out = loader->height;
     if (rowstride_out)
-        *rowstride_out = loader->width * BYTES_PER_PIXEL;
+        *rowstride_out = loader->rowstride;
 
     return loader->frame_data;
 }

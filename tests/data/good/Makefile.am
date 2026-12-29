@@ -12,6 +12,7 @@ EXTRA_DIST = \
 	frame-16x16-in-16x16-lsd.gif \
 	noise-32x32-gray.tiff \
 	noise-32x32-indexed.png \
+	noise-32x32-rotated.tiff \
 	noise-32x32-tiled.tiff \
 	noise-32x32-truncated.jpeg \
 	noise-32x32.gif \
