@@ -324,6 +324,7 @@ print_summary (void)
 
     "\nExtra options for symbol encoding:\n"
 
+    "      --dump-symbols  List selected code points and symbols, then exit.\n"
     "      --fg-only      Leave the background color untouched. This produces\n"
     "                     character-cell output using foreground colors only.\n"
     "      --fill=SYMS    Specify character symbols to use for fill/gradients.\n"
@@ -1667,6 +1668,34 @@ get_tmux_version (gchar **envp)
 }
 
 static void
+apply_symbol_defaults (ChafaCanvasMode mode)
+{
+    /* Since FGBG mode can't use escape sequences to invert, it really
+     * needs inverted symbols. In other modes they will only slow us down,
+     * so disable them unless the user specified symbols of their own. */
+    if (mode != CHAFA_CANVAS_MODE_FGBG && !options.symbols_specified)
+        chafa_symbol_map_remove_by_tags (options.symbol_map, CHAFA_SYMBOL_TAG_INVERTED);
+}
+
+static void
+dump_symbols (ChafaSymbolMap *symbol_map)
+{
+    gunichar *symbols = chafa_symbol_map_get_symbols (symbol_map);
+    gint i;
+
+    for (i = 0; symbols [i]; i++)
+    {
+        gchar buf [8];
+        gint len = g_unichar_to_utf8 (symbols [i], buf);
+
+        buf [len] = '\0';
+        printf ("U+%04X\t%s\n", symbols [i], buf);
+    }
+
+    g_free (symbols);
+}
+
+static void
 dump_settings (ChafaTermInfo *term_info, ChafaCanvasMode canvas_mode,
                ChafaPixelMode pixel_mode, ChafaPassthrough passthrough,
                gboolean polite)
@@ -1950,6 +1979,7 @@ chicle_parse_options (int *argc, char **argv [])
         { "dither-intensity", '\0', 0, G_OPTION_ARG_CALLBACK, parse_dither_intensity_arg, "Dither intensity", NULL },
         { "dump-detect", '\0', 0, G_OPTION_ARG_NONE,     &options.do_dump_detect, "Dump detection results", NULL },
         { "dump-glyph-file", '\0', 0, G_OPTION_ARG_CALLBACK, parse_dump_glyph_file_arg, "Dump glyph file", NULL },
+        { "dump-symbols", '\0', 0, G_OPTION_ARG_NONE,    &options.do_dump_symbols, "Dump selected symbols", NULL },
         { "duration",    'd',  0, G_OPTION_ARG_CALLBACK, parse_duration_arg,    "Duration", NULL },
         { "exact-size",  '\0', 0, G_OPTION_ARG_CALLBACK, parse_exact_size_arg,  "Whether to prefer the original image size", NULL },
         { "fg",          '\0', 0, G_OPTION_ARG_CALLBACK, parse_fg_color_arg,    "Foreground color of display", NULL },
@@ -2099,6 +2129,13 @@ chicle_parse_options (int *argc, char **argv [])
     {
         dump_settings (options.term_info, canvas_mode, pixel_mode, passthrough,
                        polite);
+        options.skip_processing = TRUE;
+    }
+
+    if (options.do_dump_symbols)
+    {
+        apply_symbol_defaults (options.mode == CHAFA_CANVAS_MODE_MAX ? canvas_mode : options.mode);
+        dump_symbols (options.symbol_map);
         options.skip_processing = TRUE;
     }
 
@@ -2525,11 +2562,7 @@ chicle_parse_options (int *argc, char **argv [])
         options.file_duration_s = CHICLE_FILE_DURATION_DEFAULT;
     }
 
-    /* Since FGBG mode can't use escape sequences to invert, it really
-     * needs inverted symbols. In other modes they will only slow us down,
-     * so disable them unless the user specified symbols of their own. */
-    if (options.mode != CHAFA_CANVAS_MODE_FGBG && !options.symbols_specified)
-        chafa_symbol_map_remove_by_tags (options.symbol_map, CHAFA_SYMBOL_TAG_INVERTED);
+    apply_symbol_defaults (options.mode);
 
     /* If optimization level is unset, enable optimizations. However, we
      * leave them off for FGBG mode, since control sequences may be

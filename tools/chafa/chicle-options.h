@@ -169,6 +169,7 @@ typedef struct
     ChafaTermInfo *term_info;
 
     gboolean do_dump_detect;
+    gboolean do_dump_symbols;
 }
 ChicleOptions;
 

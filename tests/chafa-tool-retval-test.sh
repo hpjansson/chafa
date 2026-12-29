@@ -27,6 +27,12 @@ run_cmd_multiple_files "$tool --help"
 run_cmd_multiple_files "$tool --version"
 [ $? -eq 0 ] || exit 1
 
+# --dump-symbols needs no image and honors selectors in either option order.
+symbols=$("$tool" --dump-symbols --symbols "space+solid" </dev/null) || exit 1
+[ "$symbols" = "$(printf 'U+0020\t \nU+2588\t\342\226\210')" ] || exit 1
+symbols=$("$tool" --symbols none --dump-symbols </dev/null) || exit 1
+[ -z "$symbols" ] || exit 1
+
 # No args
 run_cmd_multiple_files "$tool"
 [ $? -eq 2 ] || exit 1
