@@ -13,6 +13,17 @@ run_cmd_single_file () {
     sh -c "$cmd" || exit $?
 }
 
+run_cmd_same_output () {
+    # The two files must look the same.
+    cmd="$1 ${top_srcdir}/tests/data/$2"
+    echo "$cmd" >&2
+    out="$(sh -c "$cmd")" || exit $?
+    expected="$(sh -c "$1 ${top_srcdir}/tests/data/$3")" || exit $?
+    [ "x$out" = "x$expected" ] && return
+    echo "$2 doesn't look the same as $3." >&2
+    exit 1
+}
+
 run_cmd_multiple_files () {
     cmd="$1"; shift
     flist=
