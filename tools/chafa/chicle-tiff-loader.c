@@ -192,7 +192,7 @@ chicle_tiff_loader_new_from_mapping (ChicleFileMapping *mapping)
     gboolean success = FALSE;
     gpointer frame_data = NULL;
     TIFF *tiff = NULL;
-    gint samples_per_pixel = 4;
+    uint16_t samples_per_pixel;
     uint32_t width, height;
 
     g_return_val_if_fail (mapping != NULL, NULL);
@@ -225,8 +225,10 @@ chicle_tiff_loader_new_from_mapping (ChicleFileMapping *mapping)
         goto out;
     if (!TIFFGetField (tiff, TIFFTAG_IMAGELENGTH, &height))
         goto out;
-    if (!TIFFGetField (tiff, TIFFTAG_SAMPLESPERPIXEL, &samples_per_pixel))
-        goto out;
+
+    /* Bilevel, grayscale and palette images may leave this field out, which
+     * means there's one sample per pixel. */
+    TIFFGetFieldDefaulted (tiff, TIFFTAG_SAMPLESPERPIXEL, &samples_per_pixel);
 
     if (!chicle_calc_image_buffer_size (width, height, BYTES_PER_PIXEL,
                                         IMAGE_BUFFER_SIZE_MAX, NULL))
