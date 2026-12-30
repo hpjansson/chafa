@@ -872,6 +872,13 @@ static const TermDef term_def [] =
       { vt220_seqs, color_direct_seqs, color_256_seqs, color_16_seqs, color_8_seqs },
       INHERIT_NONE, CHAFA_PASSTHROUGH_NONE, PIXEL_PT_NONE, QUIRKS_NONE, WIN_TERMINAL_SYMS },
 
+    { TERM_TYPE_TERM, "witty", VARIANT_NONE, VERSION_NONE,
+      { { ENV_OP_INCL, ENV_CMP_EXACT,  "TERM", "xterm-witty", 10 },
+        { ENV_OP_INCL, ENV_CMP_EXACT,  "TERM_PROGRAM", "witty", 0 } },
+      { vt220_seqs, color_direct_seqs, color_256_seqs, color_16_seqs, color_8_seqs,
+        kitty_seqs, kitty_virt_seqs }, INHERIT_NONE, CHAFA_PASSTHROUGH_NONE,
+      PIXEL_PT_NONE, QUIRKS_NONE, LINUX_DESKTOP_SYMS },
+
     { TERM_TYPE_TERM, "xterm", VARIANT_NONE, VERSION_NONE,
       { { ENV_OP_INCL, ENV_CMP_ISSET, "XTERM_VERSION", NULL, 0 } },
       { vt220_seqs, color_direct_seqs, color_256_seqs, color_16_seqs, color_8_seqs },
