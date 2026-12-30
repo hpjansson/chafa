@@ -29,6 +29,9 @@ typedef struct ChicleFileMapping ChicleFileMapping;
 ChicleFileMapping *chicle_file_mapping_new (const gchar *path);
 void chicle_file_mapping_destroy (ChicleFileMapping *file_mapping);
 
+/* Call before opening to copy the input instead of memory-mapping it. */
+void chicle_file_mapping_set_snapshot (ChicleFileMapping *file_mapping, gboolean snapshot);
+
 gboolean chicle_file_mapping_open_now (ChicleFileMapping *file_mapping, GError **error);
 
 const gchar *chicle_file_mapping_get_path (ChicleFileMapping *file_mapping);

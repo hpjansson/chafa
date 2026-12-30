@@ -915,7 +915,9 @@ run_watch (const gchar *filename)
             /* Sadly we can't rely on timestamps to tell us when to reload
              * the file, since they can take way too long to update. */
 
-            media_loader = chicle_media_loader_new (filename, prescale_width, prescale_height, NULL);
+            /* A writer can truncate the file while we're decoding it. */
+            media_loader = chicle_media_loader_new (filename, prescale_width, prescale_height,
+                                                   TRUE, NULL);
             if (media_loader)
             {
                 run_generic (filename, media_loader, TRUE, is_first_frame);

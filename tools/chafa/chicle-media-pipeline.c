@@ -125,6 +125,7 @@ thread_func (gpointer ctx, gpointer data)
     loader = chicle_media_loader_new (slot->path,
                                       pipeline->target_width,
                                       pipeline->target_height,
+                                      FALSE,
                                       &error);
 
     if (loader
