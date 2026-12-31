@@ -97,6 +97,9 @@ CHAFA_AVAILABLE_IN_ALL
 gboolean chafa_symbol_map_apply_selectors (ChafaSymbolMap *symbol_map,
                                            const gchar *selectors, GError **error);
 
+CHAFA_AVAILABLE_IN_1_20
+gunichar *chafa_symbol_map_get_symbols (ChafaSymbolMap *symbol_map);
+
 /* --- Glyphs --- */
 
 CHAFA_AVAILABLE_IN_1_4

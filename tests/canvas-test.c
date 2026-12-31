@@ -337,11 +337,34 @@ solid_fill_fgbg_test (void)
     chafa_symbol_map_unref (symbols);
 }
 
+static void
+list_symbols_test (void)
+{
+    ChafaSymbolMap *map = chafa_symbol_map_new ();
+    gunichar *symbols;
+
+    /* A wide symbol, overlapping selectors and an excluded symbol. */
+    g_assert_true (chafa_symbol_map_apply_selectors (map, "u3042,[CABA]-[B]", NULL));
+    symbols = chafa_symbol_map_get_symbols (map);
+    g_assert_cmpuint (symbols [0], ==, 'A');
+    g_assert_cmpuint (symbols [1], ==, 'C');
+    g_assert_cmpuint (symbols [2], ==, 0x3042);
+    g_assert_cmpuint (symbols [3], ==, 0);
+    g_free (symbols);
+
+    chafa_symbol_map_set_allow_builtin_glyphs (map, FALSE);
+    symbols = chafa_symbol_map_get_symbols (map);
+    g_assert_cmpuint (symbols [0], ==, 0);
+    g_free (symbols);
+    chafa_symbol_map_unref (map);
+}
+
 int
 main (int argc, char *argv [])
 {
     g_test_init (&argc, &argv, NULL);
 
+    g_test_add_func ("/canvas/symbols/list", list_symbols_test);
     g_test_add_func ("/canvas/symbols/fgbg/st", symbols_fgbg_test_st);
     g_test_add_func ("/canvas/symbols/fgbg/mt", symbols_fgbg_test_mt);
     g_test_add_func ("/canvas/colors/fgbg", colors_fgbg_test);

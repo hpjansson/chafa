@@ -519,6 +519,16 @@ most accurate. Defaults to 5.
 <variablelist>
 
 <varlistentry>
+<term><option>--dump-symbols</option></term>
+<listitem><para>
+List the selected symbols and exit without reading an image. Each line
+contains a Unicode code point, a tab and the corresponding UTF-8 character.
+For example, <command>chafa --symbols block --dump-symbols</command> lists
+the block symbols in code point order.
+</para></listitem>
+</varlistentry>
+
+<varlistentry>
 <term><option>--fg-only</option></term>
 <listitem><para>
 Leave the background color untouched. This produces character-cell output

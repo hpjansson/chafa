@@ -139,20 +139,18 @@ Glyph2;
 
 /* Private */
 
-#if 0
 static gint
-compare_symbols (const void *a, const void *b)
+compare_code_points (const void *a, const void *b)
 {
-    const ChafaSymbol *a_sym = a;
-    const ChafaSymbol *b_sym = b;
+    gunichar ca = *(const gunichar *) a;
+    gunichar cb = *(const gunichar *) b;
 
-    if (a_sym->c < b_sym->c)
+    if (ca < cb)
         return -1;
-    if (a_sym->c > b_sym->c)
+    if (ca > cb)
         return 1;
     return 0;
 }
-#endif
 
 static guint8 *
 bitmap_to_bytes (guint64 bitmap)
@@ -452,6 +450,7 @@ compile_symbols_wide (ChafaSymbolMap *symbol_map, GHashTable *desired_symbols)
     }
 
     g_free (symbol_map->symbols2);
+    g_free (symbol_map->packed_bitmaps2);
 
     symbol_map->n_symbols2 = g_hash_table_size (desired_symbols);
     symbol_map->symbols2 = g_new (ChafaSymbol2, symbol_map->n_symbols2 + 1);
@@ -1731,6 +1730,39 @@ chafa_symbol_map_apply_selectors (ChafaSymbolMap *symbol_map, const gchar *selec
     g_return_val_if_fail (selectors != NULL, FALSE);
 
     return parse_selectors (symbol_map, selectors, error);
+}
+
+/**
+ * chafa_symbol_map_get_symbols:
+ * @symbol_map: A symbol map
+ *
+ * Lists the narrow and wide symbols selected by @symbol_map in ascending
+ * code point order. Each wide symbol appears once.
+ *
+ * Returns: A newly allocated, zero-terminated array of Unicode code points.
+ *     Free it with g_free() when done.
+ *
+ * Since: 1.20
+ **/
+gunichar *
+chafa_symbol_map_get_symbols (ChafaSymbolMap *symbol_map)
+{
+    gunichar *symbols;
+    gint i, n = 0;
+
+    g_return_val_if_fail (symbol_map != NULL, NULL);
+
+    chafa_symbol_map_prepare (symbol_map);
+    symbols = g_new (gunichar, symbol_map->n_symbols + symbol_map->n_symbols2 + 1);
+
+    for (i = 0; i < symbol_map->n_symbols; i++)
+        symbols [n++] = symbol_map->symbols [i].c;
+    for (i = 0; i < symbol_map->n_symbols2; i++)
+        symbols [n++] = symbol_map->symbols2 [i].sym [0].c;
+
+    qsort (symbols, n, sizeof (gunichar), compare_code_points);
+    symbols [n] = 0;
+    return symbols;
 }
 
 /* --- Glyphs --- */
