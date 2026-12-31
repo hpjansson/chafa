@@ -634,13 +634,15 @@ chafa_stream_reader_read_token (ChafaStreamReader *stream_reader, gpointer *out)
     }
     else
     {
-        /* Incomplete token. Since everything before it has been consumed,
-         * its length is at least the buffered length, so deal with it
-         * before it's complete. */
+        /* Incomplete token. Everything before token_restart_pos has been
+         * ruled out as the start of a separator, so the token is at least
+         * that long; trailing bytes may still be a partial separator. */
         gint buffered_len = chafa_byte_fifo_get_len (stream_reader->fifo);
+        gint64 confirmed_len = stream_reader->token_restart_pos
+            - chafa_byte_fifo_get_pos (stream_reader->fifo);
 
         if (stream_reader->token_len_max >= 0
-            && buffered_len > stream_reader->token_len_max)
+            && confirmed_len > stream_reader->token_len_max)
         {
             /* Already oversized; start discarding instead of buffering */
             skip_token_locked (stream_reader);
